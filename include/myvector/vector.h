@@ -77,6 +77,31 @@ public:
         ++size_;
     }
 
+    void insert(std::size_t index, T value) {
+        if (index > size_) throw std::out_of_range("Invalid index");
+        if (index == size_) {
+            push_back(std::move_if_noexcept(value));
+            return;
+        }
+
+        if (size_ == capacity_) reserve(next_capacity());
+        // Only the last slot needs construction. The rest already hold objects.
+        alloc_.construct(data_ + size_, std::move_if_noexcept(data_[size_ - 1]));
+        ++size_;
+        for (std::size_t i = size_ - 2; i > index; --i) {
+            data_[i] = std::move(data_[i - 1]);
+        }
+        data_[index] = std::move(value);
+    }
+
+    void erase(std::size_t index) {
+        if (index >= size_) throw std::out_of_range("Invalid index");
+        for (std::size_t i = index; i + 1 < size_; ++i) {
+            data_[i] = std::move(data_[i + 1]);
+        }
+        pop_back();
+    }
+
     void pop_back() {
         if (size_ > 0) {
             --size_;
@@ -90,7 +115,10 @@ public:
 
     void resize(std::size_t count) {
         while (size_ > count) pop_back();
-        reserve(count);
+        if (count > capacity_) {
+            const auto grown = next_capacity();
+            reserve(count > grown ? count : grown);
+        }
         const auto old_size = size_;
         try {
             while (size_ < count) {
