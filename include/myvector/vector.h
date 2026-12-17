@@ -31,8 +31,23 @@ private:
 
 public:
     MyVector() = default;
-    MyVector(const MyVector&) = delete;
-    MyVector& operator=(const MyVector&) = delete;
+
+    MyVector(const MyVector& other) : MyVector() {
+        reserve(other.size_);
+        for (std::size_t i = 0; i < other.size_; ++i) {
+            push_back(other.data_[i]);
+        }
+    }
+
+    MyVector(MyVector&& other) noexcept {
+        swap(other);
+    }
+
+    // The parameter is copied or moved before replacing the old storage.
+    MyVector& operator=(MyVector other) noexcept {
+        swap(other);
+        return *this;
+    }
 
     ~MyVector() {
         clear();
