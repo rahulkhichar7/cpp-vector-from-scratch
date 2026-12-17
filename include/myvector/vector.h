@@ -88,6 +88,40 @@ public:
         while (size_ > 0) pop_back();
     }
 
+    void resize(std::size_t count) {
+        while (size_ > count) pop_back();
+        reserve(count);
+        const auto old_size = size_;
+        try {
+            while (size_ < count) {
+                alloc_.construct(data_ + size_);
+                ++size_;
+            }
+        } catch (...) {
+            while (size_ > old_size) pop_back();
+            throw;
+        }
+    }
+
+    using iterator = T*;
+    using const_iterator = const T*;
+
+    iterator begin() { return data_; }
+    iterator end() { return data_ + size_; }
+    const_iterator begin() const { return data_; }
+    const_iterator end() const { return data_ + size_; }
+
+    T& at(std::size_t index) {
+        if (index >= size_) throw std::out_of_range("Invalid index");
+        return data_[index];
+    }
+
+    const T& at(std::size_t index) const {
+        if (index >= size_) throw std::out_of_range("Invalid index");
+        return data_[index];
+    }
+
+    const T& operator[](std::size_t index) const { return data_[index]; }
     T& operator[](std::size_t index) { return data_[index]; }
 
     std::size_t size() const { return size_; }
